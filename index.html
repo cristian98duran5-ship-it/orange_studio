@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orange Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header>
+<div class="brand"><span class="dot" aria-hidden="true"></span>Orange <span class="brandSub">Studio</span></div>
+<div class="langSwitch" role="group" aria-label="Choose a language">
+ <button type="button" id="playgroundBtn" aria-pressed="false" title="The Orange language (Java tab)">Orange</button>
+ <button type="button" id="pythonBtn" aria-pressed="true" title="Python, with Orange keywords">Python</button>
+</div>
+<details class="menu pyOnly"><summary>File</summary><div class="menuPanel">
+ <button type="button" id="newFileBtn">New file</button>
+ <button type="button" id="openOneFileBtn">Open .py file</button>
+ <button type="button" id="saveFileBtn">Save file</button>
+ <hr>
+ <button type="button" id="openFilesBtn">Import files</button>
+ <button type="button" id="openFolderBtn">Import folder</button>
+ <button type="button" id="openZipBtn">Import ZIP</button>
+ <hr>
+ <button type="button" id="saveProjectBtn">Export project</button>
+</div></details>
+<details class="menu pyOnly"><summary>Tools</summary><div class="menuPanel">
+ <button type="button" id="spriteBtn">Sprite editor</button>
+ <button type="button" id="builderBtn">Visual game builder</button>
+ <button type="button" id="historyBtn">Version history</button>
+ <hr>
+ <button type="button" id="settingsBtn">AI settings</button>
+</div></details>
+<button class="ghost" id="teamBtn" type="button">Team</button>
+<button class="ghost pyOnly" id="helpBtn" type="button">Help</button>
+<div class="spacer"></div>
+<span id="runtime" class="pyOnly">Starting…</span>
+<button class="btn pyOnly" id="runBtn" type="button">Run <kbd>Ctrl+Enter</kbd></button>
+<button class="ghost pyOnly" id="stopBtn" type="button">Stop</button>
+</header>
+<input id="singleFilePicker" type="file" accept=".py,.txt,.json,.png,.jpg,.jpeg,.gif,.webp" hidden>
+<input id="filePicker" type="file" multiple hidden>
+<input id="folderPicker" type="file" multiple webkitdirectory directory hidden>
+<input id="zipPicker" type="file" accept=".zip,application/zip" hidden>
+<div id="projectStrip"><strong>PROJECT</strong><select id="projectFiles"><option value="">No files imported yet</option></select><span id="projectInfo">Import supported files or folders. Large, hidden, and unrelated files are skipped safely.</span></div>
+<div id="teamOverlay" role="dialog" aria-modal="true" aria-labelledby="teamHeading">
+ <div id="teamDialog">
+  <div class="teamTitle"><span class="teamMark">👥</span><span id="teamHeading">Orange Code Team</span><span class="spacer"></span><button class="ghost" id="teamClose" type="button">Close</button></div>
+  <p class="teamHelp">Create a room and share its code. Everyone who joins can edit the shared Python code and the Java tab · Orange Playground code in real time. When someone clicks Run, teammates see the shared terminal and live game preview. Only one person can run at a time.</p>
+  <label class="teamLabel" for="teamFirebaseConfig">Firebase web app configuration</label>
+  <textarea id="teamFirebaseConfig" class="teamArea" spellcheck="false" placeholder='Paste your Firebase config object here, e.g. {"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","appId":"..."}'></textarea>
+  <div class="teamActions"><button class="ghost" id="teamSaveConfig" type="button">Save connection settings</button><span id="teamConfigStatus" class="teamMembers">Not connected</span></div>
+  <label class="teamLabel" for="teamDisplayName">Your display name</label><input id="teamDisplayName" class="teamInput" maxlength="24" placeholder="Coder name">
+  <div class="teamActions"><button class="btn" id="teamCreate" type="button">Create room</button></div>
+  <label class="teamLabel" for="teamRoomCode">Join with room code</label><input id="teamRoomCode" class="teamInput" maxlength="8" autocomplete="off" placeholder="8-character room code" style="text-transform:uppercase">
+  <div class="teamActions"><button class="ghost" id="teamJoin" type="button">Join room</button><button class="ghost" id="teamCopy" type="button" disabled>Copy room code</button><button class="ghost" id="teamLeave" type="button" disabled>Leave room</button></div>
+  <div id="teamRoomStatus" class="teamStatus" aria-live="polite">Not in a team room yet.</div><div id="teamMembers" class="teamMembers"></div>
+  <p class="teamHelp"><b>Team sync:</b> Imported project files and assets are shared with teammates. Steady, translucent colored cursors show who is editing the same file. Hover over a cursor to see the teammate’s name. If two people type at the exact same time, one full-text update may still replace the other person's change.</p>
+ </div>
+</div>
+
+<div id="fileTabs" aria-label="Open file tabs"></div>
+<main>
+<section class="pane"><div class="panehead"><span>Your code</span><span style="display:flex;align-items:center;gap:12px"><label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer"><input id="autoIndentToggle" type="checkbox" checked> Auto indent</label><span id="lineCount">1 line</span></span></div><div id="editorWrap"><div id="gutter">1</div><div id="codebox"><pre id="highlight"></pre><div id="remoteCursors" aria-hidden="true"></div><ul id="codeSuggestions" role="listbox" aria-label="Code suggestions"></ul><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Orange code"></textarea></div></div><div id="diagnostics" aria-live="polite">Live error detection is ready.</div><div class="editorfoot"><span>ORANGE PYTHON · Orange keywords + full Python</span><span>Ctrl + Enter to run</span></div></section><div class="splitter" id="studioSplitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the code and output" tabindex="0"></div>
+<section class="pane"><div class="panehead"><span>Output</span><span id="runStatus">READY</span></div><div class="output"><div class="outtoolbar"><button class="outtab active" data-tab="terminal">Terminal</button><button class="outtab" data-tab="ai">Ask Orange</button><button class="outtab" data-tab="tutorial">Quick guide</button></div><div id="console" role="log" aria-live="polite"><span class="muted">Welcome to Orange Studio. Run your code to see its output here.</span>
+</div><div id="gamePanel" aria-label="Your program window"></div><div id="aiPanel" hidden><div class="aihead">✦ ASK ORANGE</div><div class="aiIntro">Ask questions about Python, fix errors, or build a 2D game with help from Orange AI.</div><div id="aiMessages">Open AI Settings to connect an AI provider, then ask your first question.</div><div class="airow"><input id="aiQuestion" placeholder="How do I make my character move?" aria-label="Ask Orange a question"><button class="btn" id="aiSend">Ask</button></div></div><div id="quickGuide" hidden><h2>Quick guide</h2><p>Write code on the left and press <b>Run</b> (Ctrl + Enter). Suggestions pop up while you type: arrow keys to choose, Enter or Tab to insert.</p><p><b>Orange keywords work here:</b> <code>Write("hi")</code>, <code>claim</code> / <code>reason</code> / <code>reason else</code> … <code>end</code>, <code>repeat(3)</code> … <code>end</code>, <code>each x in list</code> … <code>end</code>, <code>function name()</code> … <code>end</code>, <code>List;(1, 2)</code>, <code>item</code>, <code>Wait(1)</code>, and games with <code>canvas</code>, <code>Draw</code>, <code>forever</code>, <code>key</code>, <code>score</code>.</p><p><b>All of Python works too:</b> <code>if x:</code>, <code>for</code>, <code>def</code>, classes, dictionaries, f-strings, imports and pygame. <code>input("Name: ")</code> asks in the Terminal.</p><p>Open <b>Help</b> for examples, or switch to <b>Orange</b> at the top for lessons and web pages.</p></div><div class="terminalInput" id="termInput"><input id="terminalAnswer" type="text" placeholder="Type your answer when input() asks…" autocomplete="off" disabled><button class="btn" id="terminalSubmit" disabled>Enter</button></div></div></section>
+<aside id="help" hidden><div class="helphead"><strong>Orange Help & Tutorials</strong><button class="ghost" id="closeHelp">Close</button></div><div class="helptabs"><button class="active" data-help="start">Start here</button><button data-help="orange">Orange keywords</button><button data-help="python">Python power</button><button data-help="pygame">2D games</button><button data-help="examples">Examples</button></div><div id="helpBody"></div></aside>
+</main>
+<div id="settings"><div class="modal"><h2>ORANGE AI Settings</h2><p>Connect an AI provider supporting OpenAI-compatible Chat Completions. Your key is stored in this browser. Do not publish a page containing a private API key.</p><label>API endpoint</label><input id="aiEndpoint" placeholder="https://provider.example/v1/chat/completions"><label>Model</label><input id="aiModel" placeholder="model name"><label>API key</label><input id="aiKey" type="password" placeholder="API key"><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="ghost" id="cancelSettings">Cancel</button><button class="btn" id="saveSettings">Save settings</button></div></div></div>
+
+<div id="playgroundWorkspace" aria-label="Orange Playground Java tab">
+ <div id="playgroundTopbar"><strong>ORANGE · JAVA TAB</strong><span id="playgroundTeamStatus" style="color:var(--muted);font-weight:400">The Orange language: games, web pages, lessons and Ask Orange</span><span style="flex:1"></span><button class="ghost" id="playgroundTeamBtn" type="button">Team coding</button><button class="ghost" id="backToPython" type="button">Back to Python</button></div>
+ <iframe id="playgroundFrame" name="orange-studio" title="Orange Playground" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+</div>
+<div class="featureOverlay" id="historyOverlay"><section class="featureDialog"><div class="featureHead"><strong>Version history</strong><span class="spacer"></span><button class="ghost" data-close-feature="historyOverlay">Close</button></div><div class="featureBody" id="historyBody"></div></section></div>
+<div class="featureOverlay" id="spriteOverlay"><section class="featureDialog"><div class="featureHead"><strong>Sprite animation editor</strong><span class="spacer"></span><button class="ghost" data-close-feature="spriteOverlay">Close</button></div><div class="featureBody" id="spriteBody"></div></section></div>
+<div class="featureOverlay" id="builderOverlay"><section class="featureDialog"><div class="featureHead"><strong>Visual game builder</strong><span class="spacer"></span><button class="ghost" data-close-feature="builderOverlay">Close</button></div><div class="featureBody" id="builderBody"></div></section></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="script.js"></script></body></html>
